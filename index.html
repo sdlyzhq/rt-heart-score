@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>放疗心脏毒副作用风险评估系统</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #34495e;
+            --accent-color: #3498db;
+            --bg-color: #f8f9fa;
+            --low-risk: #27ae60;
+            --med-risk: #f39c12;
+            --high-risk: #c0392b;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: #333;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            margin-bottom: 120px; /* 为底部固定栏留出空间 */
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--accent-color);
+            padding-bottom: 15px;
+            margin-bottom: 30px;
+            font-size: 24px;
+        }
+
+        .section-title {
+            background-color: var(--secondary-color);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 5px;
+            margin-top: 25px;
+            font-size: 18px;
+        }
+
+        .form-group {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px dashed #eee;
+        }
+
+        .form-group label {
+            font-weight: 500;
+            flex: 1;
+        }
+
+        .form-group select {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .form-group select:focus {
+            border-color: var(--accent-color);
+        }
+
+        /* 底部悬浮计算结果栏 */
+        .result-panel {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: white;
+            box-shadow: 0 -4px 15px rgba(0,0,0,0.1);
+            padding: 15px 0;
+            z-index: 1000;
+        }
+
+        .result-content {
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+        }
+
+        .score-display {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        #total-score {
+            font-size: 36px;
+            color: var(--accent-color);
+        }
+
+        .risk-badge {
+            padding: 8px 20px;
+            border-radius: 20px;
+            color: white;
+            font-weight: bold;
+            font-size: 18px;
+            text-align: center;
+        }
+
+        .clinical-advice {
+            flex: 1;
+            margin-left: 30px;
+            font-size: 14px;
+            color: #555;
+            background: #f9f9f9;
+            padding: 10px;
+            border-left: 4px solid var(--accent-color);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>基于 ESC 指南的放疗心脏毒副作用评估量表</h1>
+
+    <div class="section-title">一、超声心动图维度（权重 45%，满分 45分）</div>
+    
+    <div class="form-group">
+        <label>整体纵向应变（GLS）[权重12]</label>
+        <select class="score-select" onchange="calculateScore()">
+            <option value="12">无变化（≥-18%） (12分)</option>
+            <option value="8">轻度降低（-18%~-16%） (8分)</option>
+            <option value="4">中度降低（-16%~-14%） (4分)</option>
+            <option value="0">重度降低（<-14%） (0分)</option>
+        </select>
+    </div>
+    
+    <div class="form-group">
+        <label>左室射血分数（LVEF）[权重10]</label>
+        <select class="score-select" onchange="calculateScore()">
+            <option value="10">无变化（≥50%） (10分)</option>
+            <option value="7">轻度降低（45%~49%） (7分)</option>
+            <option value="3">中度降低（40%~44%） (3分)</option>
+            <option value="0">重度降低（<40%） (0分)</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>舒张功能（E/e' 比值）[权重8]</label>
+        <select class="score-select" onchange="calculateScore()">
+            <option value="8">正常（<8） (8分)</option>
+            <option value="5">轻度升高（8~12） (5分)</option>
+            <option value="2">中度升高（13~15） (2分)</option>
+            <option value="0">重度升高（>15） (0分)</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>室壁厚度 / 心肌反射性 [权重6]</label>
+        <select class="score-select" onchange="calculateScore()">
+            <option value="6">无变化 (6分)</option>
+            <option value="4">轻度增厚/增高（<10%） (4分)</option>
+            <option value="2">中度增厚/增高（10%~20%） (2分)</option>
+            <option value="0">重度增厚/增高（>20%） (0分)</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>三尖瓣环收缩期位移（TAPSE）[权重5]</label>
+        <select class="score-select" onchange="calculateScore()">
+            <option value="5">正常（≥17mm） (5分)</option>
+            <option value="3">轻度降低（13~16mm） (3分)</option>
+            <option value="1">中度降低（9~12mm） (1分)</option>
+            <option value="0">重度降低（<9mm） (0分)</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>心包积液 / 瓣膜病变 [权重4]</label>
+        <select class="score-select" onchange="calculateScore()">
+            <option value="4">无 (4分)</option>
+            <option value="2">少量积液 / 轻度瓣膜反流 (2分)</option>
+            <option value="0">中大量积液 / 中重度瓣膜反流 (0分)</option>
+        </select>
+    </div>
+
+    <div class="section-title">二、心电图维度（权重 35%，满分 35分）</div>
+    
+    <div class="form-group">
+        <label>T 波相关改变 [权重10]</label>
+        <select class="score-select" onchange="calculateScore()">
+            <option value="10">无变化 (10分)</option>
+            <option value="7">单导联 T 波降低（<0.5mm） (7分)</option>
+            <option value="4">多导联 T 波降低（≥2 导联） (4分)</option>
+            <option value="0">T 波倒置（≥3 导联） (0分)</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>碎裂 QRS 波（fQRS）[权重8]</label>
+        <select class="score-select" onchange="calculateScore()">
+            <option value="8">无 (8分)</option>
+            <option value="5">可疑（1 个导联切迹） (5分)</option>
+            <option value="0">明确（≥2 个相邻导联切迹） (0分)</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>QTc 离散度（QTcd）[权重6]</label>
+        <select class="score-select" onchange="calculateScore()">
+            <option value="6">正常（<40ms） (6分)</option>
+            <option value="3">轻度延长（40~60ms） (3分)</option>
+            <option value="0">重度延长（>60ms） (0分)</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>ST 段改变 [权重5]</label>
+        <select class="score-select" onchange="calculateScore()">
+            <option value="5">无变化 (5分)</option>
+            <option value="3">ST 段水平改变（0.3~0.5mm） (3分)</option>
+            <option value="0">ST 段压低/抬高（≥0.5mm） (0分)</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>传导阻滞 / 心律失常 [权重6]</label>
+        <select class="score-select" onchange="calculateScore()">
+            <option value="6">无 (6分)</option>
+            <option value="3">一度 AVB / 偶发房早 (3分)</option>
+            <option value="0">二度/三度 AVB、束支阻滞、房颤/频发室早 (0分)</option>
+        </select>
+    </div>
+
+    <div class="section-title">三、心肌酶 / 生物标志物维度（权重 20%，满分 20分）</div>
+    
+    <div class="form-group">
+        <label>高敏肌钙蛋白（hs-cTnI/T）[权重10]</label>
+        <select class="score-select" onchange="calculateScore()">
+            <option value="10">正常（<99th 百分位） (10分)</option>
+            <option value="6">轻度升高（99th~2×99th） (6分)</option>
+            <option value="3">中度升高（2×~5×99th） (3分)</option>
+            <option value="0">重度升高（>5×99th） (0分)</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>N 末端脑钠肽前体（NT-proBNP）[权重8]</label>
+        <select class="score-select" onchange="calculateScore()">
+            <option value="8">正常（<125pg/mL） (8分)</option>
+            <option value="5">轻度升高（125~300pg/mL） (5分)</option>
+            <option value="2">中度升高（301~1000pg/mL） (2分)</option>
+            <option value="0">重度升高（>1000pg/mL） (0分)</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>肌酸激酶同工酶（CK-MB）[权重2]</label>
+        <select class="score-select" onchange="calculateScore()">
+            <option value="2">正常（<5ng/mL） (2分)</option>
+            <option value="0">升高（≥5ng/mL） (0分)</option>
+        </select>
+    </div>
+</div>
+
+<div class="result-panel">
+    <div class="result-content">
+        <div class="score-display">
+            总分：<span id="total-score">100</span> / 100
+        </div>
+        <div id="risk-badge" class="risk-badge" style="background-color: var(--low-risk);">
+            低风险 (无明显毒副作用)
+        </div>
+        <div id="clinical-advice" class="clinical-advice">
+            常规临床随访即可，暂不需特殊干预。
+        </div>
+    </div>
+</div>
+
+<script>
+    function calculateScore() {
+        const selects = document.querySelectorAll('.score-select');
+        let total = 0;
+        selects.forEach(select => {
+            total += parseInt(select.value);
+        });
+
+        const scoreElement = document.getElementById('total-score');
+        const badgeElement = document.getElementById('risk-badge');
+        const adviceElement = document.getElementById('clinical-advice');
+
+        // 动态数字效果
+        scoreElement.textContent = total;
+
+        // 风险判定逻辑
+        if (total >= 50) {
+            badgeElement.style.backgroundColor = 'var(--low-risk)';
+            badgeElement.textContent = '低风险 (评分>50，无明显损伤)';
+            adviceElement.innerHTML = '<strong>临床建议：</strong>常规临床随访，建议保持健康生活方式。';
+        } else if (total >= 20 && total < 50) {
+            badgeElement.style.backgroundColor = 'var(--med-risk)';
+            badgeElement.textContent = '中风险 (亚临床损伤)';
+            adviceElement.innerHTML = '<strong>临床建议：</strong>增加监测频率（建议每 3 个月 1 次超声 + ECG），警惕心脏毒性进展。';
+        } else {
+            badgeElement.style.backgroundColor = 'var(--high-risk)';
+            badgeElement.textContent = '高风险 (临床显著损伤)';
+            adviceElement.innerHTML = '<strong>临床建议：</strong>需立即启动心脏保护治疗（如 ACEI/ARB 类药物），并联合心内科紧急会诊。';
+        }
+    }
+    
+    // 初始化计算一次
+    calculateScore();
+</script>
+
+</body>
+</html>
